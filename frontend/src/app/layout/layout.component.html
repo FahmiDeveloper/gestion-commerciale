@@ -1,0 +1,41 @@
+﻿<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">GC</div>
+      <div>
+        <div class="brand-title">Gestion Commerciale</div>
+        <div class="brand-sub">Stock · Ventes · Comptabilité</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a routerLink="/dashboard" routerLinkActive="active"><span class="ico">⌂</span> Tableau de bord</a>
+      <div class="nav-section">Commercial</div>
+      <a routerLink="/products" routerLinkActive="active"><span class="ico">▦</span> Stock / Articles</a>
+      <a routerLink="/clients" routerLinkActive="active"><span class="ico">◉</span> Clients</a>
+      <a routerLink="/suppliers" routerLinkActive="active"><span class="ico">◈</span> Fournisseurs</a>
+      <a routerLink="/sales" routerLinkActive="active"><span class="ico">🧾</span> Ventes (Devis/BL/Factures)</a>
+      <a routerLink="/purchases" routerLinkActive="active"><span class="ico">🛒</span> Achats</a>
+      <div class="nav-section">Finance</div>
+      <a routerLink="/payments" routerLinkActive="active"><span class="ico">₪</span> Paiements / Trésorerie</a>
+      <a routerLink="/reports" routerLinkActive="active"><span class="ico">▤</span> Rapports & TVA</a>
+      <div class="nav-section">Système</div>
+      <a routerLink="/settings" routerLinkActive="active"><span class="ico">⚙</span> Paramètres</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-box">
+        <div class="avatar">{{ (auth.user?.fullName || 'U').charAt(0) }}</div>
+        <div class="user-meta">
+          <div class="user-name">{{ auth.user?.fullName }}</div>
+          <div class="user-role">{{ auth.user?.role }}</div>
+        </div>
+      </div>
+      <button class="btn-logout" (click)="logout()">Déconnexion</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <router-outlet></router-outlet>
+  </main>
+</div>

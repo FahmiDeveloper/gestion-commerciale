@@ -1,0 +1,217 @@
+﻿<div class="page-header">
+  <div>
+    <h1>Ventes</h1>
+    <p class="sub">Gérez les devis, bons de livraison, factures et avoirs</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-primary" (click)="openNew()">+ Nouveau {{ labelType(activeTab).toLowerCase() }}</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab" *ngFor="let t of tabs" [class.active]="activeTab===t.key" (click)="switchTab(t.key)">{{ t.label }}</button>
+</div>
+
+<div class="error-banner" *ngIf="error">{{ error }}</div>
+
+<!-- FORM -->
+<div class="panel" *ngIf="showForm">
+  <div class="panel-header">
+    <h2>{{ editing ? 'Modifier' : 'Nouveau' }} {{ labelType(activeTab) }}</h2>
+  </div>
+  <div class="panel-body">
+    <div class="form-grid cols-3">
+      <div class="field">
+        <label>Client *</label>
+        <select [(ngModel)]="form.client" [compareWith]="compareId">
+          <option [ngValue]="null">-- Sélectionner un client --</option>
+          <option *ngFor="let c of clients" [ngValue]="{id: c.id}">{{ c.name }} {{ c.matriculeFiscal ? '('+c.matriculeFiscal+')' : '' }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Date</label>
+        <input type="date" [(ngModel)]="form.date" />
+      </div>
+      <div class="field">
+        <label>Statut</label>
+        <input [value]="form.status" disabled />
+      </div>
+      <div class="field">
+        <label>Timbre fiscal (TND)</label>
+        <input type="number" step="0.001" [(ngModel)]="form.timbreFiscal" (ngModelChange)="recalc()" />
+      </div>
+      <div class="field">
+        <label>Retenue à la source (%)</label>
+        <input type="number" step="0.01" [(ngModel)]="form.withholdingRate" (ngModelChange)="recalc()" />
+      </div>
+      <div class="field">
+        <label>Notes</label>
+        <input [(ngModel)]="form.notes" />
+      </div>
+    </div>
+
+    <h3 style="margin:20px 0 10px; font-size:15px; color:#13293d;">Lignes</h3>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th style="min-width:220px">Article</th>
+            <th>Description</th>
+            <th style="width:100px" class="r">Qté</th>
+            <th style="width:130px" class="r">Prix HT</th>
+            <th style="width:90px" class="c">TVA %</th>
+            <th style="width:120px" class="r">Total HT</th>
+            <th style="width:60px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let l of form.lines; let i = index">
+            <td>
+              <select [(ngModel)]="l.product" (ngModelChange)="onProductChange(l)" style="width:100%; padding:8px; border:1px solid #ccd8e3; border-radius:6px;">
+                <option [ngValue]="null">-- Article --</option>
+                <option *ngFor="let p of products" [ngValue]="{id: p.id}">{{ p.reference }} - {{ p.designation }}</option>
+              </select>
+            </td>
+            <td><input [(ngModel)]="l.description" style="width:100%; padding:8px; border:1px solid #ccd8e3; border-radius:6px;" /></td>
+            <td><input type="number" step="0.001" [(ngModel)]="l.quantity" (ngModelChange)="recalc()" style="width:100%; padding:8px; border:1px solid #ccd8e3; border-radius:6px; text-align:right;" /></td>
+            <td><input type="number" step="0.001" [(ngModel)]="l.unitPriceHt" (ngModelChange)="recalc()" style="width:100%; padding:8px; border:1px solid #ccd8e3; border-radius:6px; text-align:right;" /></td>
+            <td>
+              <select [(ngModel)]="l.tvaRate" (ngModelChange)="recalc()" style="width:100%; padding:8px; border:1px solid #ccd8e3; border-radius:6px;">
+                <option [ngValue]="0">0</option><option [ngValue]="7">7</option><option [ngValue]="13">13</option><option [ngValue]="19">19</option>
+              </select>
+            </td>
+            <td class="r mono">{{ n(l.quantity) * n(l.unitPriceHt) | number:'1.3-3' }}</td>
+            <td class="c"><button class="btn btn-sm btn-danger" (click)="removeLine(i)">X</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:10px;"><button class="btn btn-sm" (click)="addLine()">+ Ajouter une ligne</button></div>
+
+    <div style="display:flex; justify-content:flex-end; margin-top:18px;">
+      <div class="summary-box" style="min-width:320px;">
+        <div class="summary-row"><span>Total HT</span><span class="mono">{{ n(form.totalHt) | number:'1.3-3' }} TND</span></div>
+        <div class="summary-row"><span>Total TVA</span><span class="mono">{{ n(form.totalTva) | number:'1.3-3' }} TND</span></div>
+        <div class="summary-row"><span>Timbre fiscal</span><span class="mono">{{ n(form.timbreFiscal) | number:'1.3-3' }} TND</span></div>
+        <div class="summary-row"><span>Total TTC</span><span class="mono">{{ n(form.totalTtc) | number:'1.3-3' }} TND</span></div>
+        <div class="summary-row" *ngIf="n(form.withholdingAmount) > 0"><span>Retenue à la source</span><span class="mono">- {{ n(form.withholdingAmount) | number:'1.3-3' }} TND</span></div>
+        <div class="summary-row total"><span>Net à payer</span><span class="mono">{{ n(form.netToPay) | number:'1.3-3' }} TND</span></div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" (click)="save()">Enregistrer</button>
+      <button class="btn" (click)="showForm=false">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- LIST -->
+<div class="panel" *ngIf="!viewing">
+  <div class="panel-header">
+    <h2>{{ labelType(activeTab) }}s ({{ docs.length }})</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="table" *ngIf="docs.length; else emptyList">
+      <thead>
+        <tr><th>Numéro</th><th>Date</th><th>Client</th><th class="r">Total HT</th><th class="r">TVA</th><th class="r">TTC</th><th class="r">Net à payer</th><th>Statut</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let d of docs">
+          <td class="mono">{{ d.number || '(brouillon)' }}</td>
+          <td>{{ d.date | date:'dd/MM/yyyy' }}</td>
+          <td>{{ d.client?.name || '-' }}</td>
+          <td class="r mono">{{ n(d.totalHt) | number:'1.3-3' }}</td>
+          <td class="r mono">{{ n(d.totalTva) | number:'1.3-3' }}</td>
+          <td class="r mono">{{ n(d.totalTtc) | number:'1.3-3' }}</td>
+          <td class="r mono">{{ n(d.netToPay) | number:'1.3-3' }}</td>
+          <td><span class="badge" [ngClass]="d.status?.toLowerCase()">{{ d.status }}</span></td>
+          <td class="actions">
+            <button class="btn btn-sm" (click)="view(d)">Voir/Imprimer</button>
+            <button class="btn btn-sm" (click)="openEdit(d)" *ngIf="d.status !== 'VALIDATED' && d.status !== 'CONVERTED'">Modifier</button>
+            <button class="btn btn-sm btn-success" (click)="validate(d)" *ngIf="d.status === 'DRAFT'">Valider</button>
+            <button class="btn btn-sm" (click)="convert(d,'BON_LIVRAISON')" *ngIf="activeTab==='DEVIS' && d.status!=='CONVERTED'">→ BL</button>
+            <button class="btn btn-sm" (click)="convert(d,'FACTURE')" *ngIf="(activeTab==='DEVIS' || activeTab==='BON_LIVRAISON') && d.status!=='CONVERTED'">→ Facture</button>
+            <button class="btn btn-sm btn-danger" (click)="remove(d)" *ngIf="d.status !== 'VALIDATED'">Suppr.</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #emptyList><div class="empty">Aucun document. Cliquez sur "Nouveau {{ labelType(activeTab).toLowerCase() }}" pour créer.</div></ng-template>
+  </div>
+</div>
+
+<!-- VIEW / PRINT -->
+<div class="panel" *ngIf="viewing">
+  <div class="panel-header no-print">
+    <h2>Aperçu document</h2>
+    <div class="actions">
+      <button class="btn btn-primary" (click)="print()">Imprimer / PDF</button>
+      <button class="btn" (click)="viewing=null">Retour</button>
+    </div>
+  </div>
+  <div class="panel-body">
+    <div class="doc-print" id="print-doc">
+      <div class="doc-top">
+        <div class="company-block">
+          <div class="company-name">{{ company?.name || 'Mon Entreprise' }}</div>
+          <div>{{ company?.address }}</div>
+          <div *ngIf="company?.phone">Tél: {{ company?.phone }}</div>
+          <div *ngIf="company?.email">Email: {{ company?.email }}</div>
+          <div *ngIf="company?.matriculeFiscal"><strong>MF:</strong> {{ company?.matriculeFiscal }}</div>
+          <div *ngIf="company?.rib"><strong>RIB:</strong> {{ company?.rib }}</div>
+        </div>
+        <div class="doc-title-block">
+          <div class="doc-type">{{ labelType(viewing.type) }}</div>
+          <div class="doc-number">N° {{ viewing.number || 'BROUILLON' }}</div>
+          <div class="doc-date">Date: {{ viewing.date | date:'dd/MM/yyyy' }}</div>
+          <div class="doc-status">Statut: {{ viewing.status }}</div>
+        </div>
+      </div>
+
+      <div class="client-block">
+        <div class="block-label">Client</div>
+        <div class="client-name">{{ viewing.client?.name || '-' }}</div>
+        <div>{{ viewing.client?.address }}</div>
+        <div *ngIf="viewing.client?.matriculeFiscal">MF: {{ viewing.client?.matriculeFiscal }}</div>
+        <div *ngIf="viewing.client?.phone">Tél: {{ viewing.client?.phone }}</div>
+      </div>
+
+      <table class="doc-table">
+        <thead>
+          <tr><th>Réf.</th><th>Désignation</th><th class="r">Qté</th><th class="r">Prix U. HT</th><th class="c">TVA</th><th class="r">Total HT</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let l of viewing.lines">
+            <td class="mono">{{ l.product?.reference || '-' }}</td>
+            <td>{{ l.description }}</td>
+            <td class="r mono">{{ n(l.quantity) | number:'1.3-3' }}</td>
+            <td class="r mono">{{ n(l.unitPriceHt) | number:'1.3-3' }}</td>
+            <td class="c">{{ n(l.tvaRate) }}%</td>
+            <td class="r mono">{{ n(l.totalHt) | number:'1.3-3' }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="doc-bottom">
+        <div class="doc-notes">
+          <div *ngIf="viewing.notes"><strong>Notes:</strong> {{ viewing.notes }}</div>
+          <div class="signature-area">
+            <div class="sig-box">Cachet & Signature</div>
+          </div>
+        </div>
+        <div class="doc-totals">
+          <div class="summary-row"><span>Total HT</span><span class="mono">{{ n(viewing.totalHt) | number:'1.3-3' }}</span></div>
+          <div class="summary-row"><span>Total TVA</span><span class="mono">{{ n(viewing.totalTva) | number:'1.3-3' }}</span></div>
+          <div class="summary-row"><span>Timbre fiscal</span><span class="mono">{{ n(viewing.timbreFiscal) | number:'1.3-3' }}</span></div>
+          <div class="summary-row"><span>Total TTC</span><span class="mono">{{ n(viewing.totalTtc) | number:'1.3-3' }}</span></div>
+          <div class="summary-row" *ngIf="n(viewing.withholdingAmount) > 0"><span>Retenue à la source ({{n(viewing.withholdingRate)}}%)</span><span class="mono">- {{ n(viewing.withholdingAmount) | number:'1.3-3' }}</span></div>
+          <div class="summary-row total"><span>Net à payer</span><span class="mono">{{ n(viewing.netToPay) | number:'1.3-3' }} TND</span></div>
+        </div>
+      </div>
+      <div class="doc-footer">
+        {{ company?.name }} — {{ company?.address }} — MF: {{ company?.matriculeFiscal }} — RIB: {{ company?.rib }}
+      </div>
+    </div>
+  </div>
+</div>

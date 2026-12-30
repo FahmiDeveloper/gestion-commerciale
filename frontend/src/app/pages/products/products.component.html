@@ -1,0 +1,125 @@
+﻿<div class="page-header">
+  <div>
+    <h1>Stock / Articles</h1>
+    <p class="sub">Gérez votre catalogue produits, les quantités et les alertes de stock minimum</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-primary" (click)="openNew()">+ Nouvel article</button>
+  </div>
+</div>
+
+<div class="error-banner" *ngIf="error">{{ error }}</div>
+
+<div class="panel" *ngIf="showForm">
+  <div class="panel-header">
+    <h2>{{ editing ? 'Modifier l\'article' : 'Nouvel article' }}</h2>
+  </div>
+  <div class="panel-body">
+    <div class="form-grid">
+      <div class="field"><label>Référence *</label><input [(ngModel)]="form.reference" /></div>
+      <div class="field"><label>Désignation *</label><input [(ngModel)]="form.designation" /></div>
+      <div class="field"><label>Code-barres</label><input [(ngModel)]="form.barcode" /></div>
+      <div class="field"><label>Famille</label><input [(ngModel)]="form.family" /></div>
+      <div class="field"><label>Unité</label><input [(ngModel)]="form.unit" placeholder="PCS, KG, L..." /></div>
+      <div class="field"><label>Prix d'achat HT</label><input type="number" step="0.001" [(ngModel)]="form.purchasePriceHt" /></div>
+      <div class="field"><label>Prix de vente HT</label><input type="number" step="0.001" [(ngModel)]="form.salePriceHt" /></div>
+      <div class="field"><label>TVA (%)</label>
+        <select [(ngModel)]="form.tvaRate">
+          <option [ngValue]="0">0%</option><option [ngValue]="7">7%</option><option [ngValue]="13">13%</option><option [ngValue]="19">19%</option>
+        </select>
+      </div>
+      <div class="field"><label>Quantité en stock</label><input type="number" step="0.001" [(ngModel)]="form.stockQuantity" /></div>
+      <div class="field"><label>Stock minimum (alerte)</label><input type="number" step="0.001" [(ngModel)]="form.minStock" /></div>
+      <div class="field"><label>Actif</label>
+        <select [(ngModel)]="form.active"><option [ngValue]="true">Oui</option><option [ngValue]="false">Non</option></select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" (click)="save()">Enregistrer</button>
+      <button class="btn" (click)="cancel()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <h2>Liste des articles ({{ filtered.length }})</h2>
+    <div class="filters" style="margin:0">
+      <input class="search-input" placeholder="Rechercher (réf, désignation, code-barres...)" [(ngModel)]="q" (ngModelChange)="applyFilter()" />
+      <label style="font-size:13px; color:#556; display:flex; align-items:center; gap:6px;">
+        <input type="checkbox" [(ngModel)]="showLowOnly" (change)="applyFilter()" /> Stock faible uniquement
+      </label>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="table" *ngIf="filtered.length; else emptyState">
+      <thead>
+        <tr>
+          <th>Réf.</th><th>Désignation</th><th>Famille</th><th class="r">Achat HT</th><th class="r">Vente HT</th><th class="c">TVA</th><th class="r">Stock</th><th class="r">Min</th><th>Statut</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of filtered" [class.low-row]="n(p.stockQuantity) <= n(p.minStock)">
+          <td class="mono">{{ p.reference }}</td>
+          <td><strong>{{ p.designation }}</strong><div class="muted" *ngIf="p.barcode">CB: {{ p.barcode }}</div></td>
+          <td>{{ p.family || '-' }}</td>
+          <td class="r mono">{{ n(p.purchasePriceHt) | number:'1.3-3' }}</td>
+          <td class="r mono">{{ n(p.salePriceHt) | number:'1.3-3' }}</td>
+          <td class="c">{{ n(p.tvaRate) }}%</td>
+          <td class="r mono" [class.danger-text]="n(p.stockQuantity) <= n(p.minStock)">{{ n(p.stockQuantity) }}</td>
+          <td class="r mono">{{ n(p.minStock) }}</td>
+          <td><span class="badge" [class.ok]="p.active" [class.muted]="!p.active">{{ p.active ? 'Actif' : 'Inactif' }}</span></td>
+          <td class="actions">
+            <button class="btn btn-sm" (click)="openEdit(p)">Modifier</button>
+            <button class="btn btn-sm" (click)="openMovements(p)">Mouvements</button>
+            <button class="btn btn-sm" (click)="openAdjust(p)">Inventaire</button>
+            <button class="btn btn-sm btn-danger" (click)="remove(p)">Suppr.</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #emptyState><div class="empty">Aucun article trouvé. Cliquez sur "Nouvel article" pour commencer.</div></ng-template>
+  </div>
+</div>
+
+<div class="modal-backdrop" *ngIf="showMovements" (click)="showMovements=false">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Mouvements de stock — {{ movementProduct?.designation }}</h2>
+      <button class="close-btn" (click)="showMovements=false">×</button>
+    </div>
+    <div class="modal-body">
+      <table class="table" *ngIf="movements.length; else noMov">
+        <thead><tr><th>Date</th><th>Type</th><th class="r">Quantité</th><th>Motif</th><th>Référence</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let m of movements">
+            <td>{{ m.date | date:'dd/MM/yyyy' }}</td>
+            <td><span class="badge" [class.ok]="m.type==='ENTREE'" [class.cancelled]="m.type==='SORTIE'">{{ m.type }}</span></td>
+            <td class="r mono">{{ n(m.quantity) }}</td>
+            <td>{{ m.reason }}</td>
+            <td class="mono">{{ m.reference || '-' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #noMov><div class="empty">Aucun mouvement pour cet article.</div></ng-template>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" *ngIf="adjustId !== null" (click)="adjustId=null">
+  <div class="modal modal-sm" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Ajustement / Inventaire</h2>
+      <button class="close-btn" (click)="adjustId=null">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted" style="margin-top:0;">Saisissez la quantité réelle constatée en stock. Un mouvement d'ajustement sera créé automatiquement.</p>
+      <div class="field"><label>Nouvelle quantité</label><input type="number" step="0.001" [(ngModel)]="adjustQty" /></div>
+      <div class="field" style="margin-top:12px;"><label>Motif</label><input [(ngModel)]="adjustReason" /></div>
+      <div class="form-actions">
+        <button class="btn btn-primary" (click)="submitAdjust()">Valider l'ajustement</button>
+        <button class="btn" (click)="adjustId=null">Annuler</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,40 @@
+﻿<div class="login-page">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="mark">GC</div>
+      <h1>Gestion Commerciale</h1>
+      <p>Connectez-vous pour accéder à votre espace</p>
+    </div>
+
+    <form (ngSubmit)="submit()" #f="ngForm" class="login-form">
+      <label>Nom d'utilisateur
+        <input name="username" [(ngModel)]="username" required placeholder="admin" autocomplete="username" />
+      </label>
+      <label>Mot de passe
+        <input name="password" [(ngModel)]="password" required type="password" placeholder="••••••••" autocomplete="current-password" />
+      </label>
+
+      <div class="error" *ngIf="error">{{ error }}</div>
+
+      <button type="submit" class="btn-primary" [disabled]="loading || !f.valid">
+        {{ loading ? 'Connexion...' : 'Se connecter' }}
+      </button>
+    </form>
+
+    <div class="login-hint">
+      Compte par défaut : <strong>admin</strong> / <strong>admin123</strong>
+    </div>
+  </div>
+  <div class="login-side">
+    <div class="side-content">
+      <h2>Pilotez votre activité commerciale</h2>
+      <ul>
+        <li>Stock en temps réel & alertes</li>
+        <li>Devis, BL, factures & avoirs</li>
+        <li>Suivi clients / fournisseurs</li>
+        <li>TVA, retenue à la source & journaux</li>
+        <li>Trésorerie et tableau de bord</li>
+      </ul>
+    </div>
+  </div>
+</div>

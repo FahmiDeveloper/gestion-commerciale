@@ -1,0 +1,25 @@
+﻿{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Gestion Commerciale Backend (Spring Boot)",
+      "request": "launch",
+      "mainClass": "com.entreprise.gestion.GestionCommercialeApplication",
+      "projectName": "gestion-commerciale",
+      "cwd": "${workspaceFolder}/backend",
+      "env": {
+        "DB_URL": "jdbc:postgresql://localhost:5432/gestion_commerciale",
+        "DB_USERNAME": "postgres",
+        "DB_PASSWORD": "postgres"
+      }
+    },
+    {
+      "type": "chrome",
+      "name": "Gestion Commerciale Frontend (Angular :4200)",
+      "request": "launch",
+      "url": "http://localhost:4200",
+      "webRoot": "${workspaceFolder}/frontend/src"
+    }
+  ]
+}

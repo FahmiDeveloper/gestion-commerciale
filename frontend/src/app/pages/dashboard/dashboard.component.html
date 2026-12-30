@@ -1,0 +1,83 @@
+﻿<div class="page-header">
+  <div>
+    <h1>Tableau de bord</h1>
+    <p class="sub">Vue d'ensemble de votre activité commerciale</p>
+  </div>
+  <button class="btn" (click)="load()">Actualiser</button>
+</div>
+
+<div class="error-banner" *ngIf="error">{{ error }}</div>
+
+<div class="kpis" *ngIf="stats">
+  <div class="kpi accent">
+    <div class="kpi-label">CA du jour</div>
+    <div class="kpi-value">{{ n(stats.caJour) | number:'1.3-3' }} <span class="cur">TND</span></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">CA du mois</div>
+    <div class="kpi-value">{{ n(stats.caMois) | number:'1.3-3' }} <span class="cur">TND</span></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">CA de l'année</div>
+    <div class="kpi-value">{{ n(stats.caAnnee) | number:'1.3-3' }} <span class="cur">TND</span></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Marge brute (mois)</div>
+    <div class="kpi-value" [class.negative]="n(stats.margeBruteMois) < 0">{{ n(stats.margeBruteMois) | number:'1.3-3' }} <span class="cur">TND</span></div>
+  </div>
+  <div class="kpi warn">
+    <div class="kpi-label">Créances clients</div>
+    <div class="kpi-value">{{ n(stats.creancesClients) | number:'1.3-3' }} <span class="cur">TND</span></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Dettes fournisseurs</div>
+    <div class="kpi-value">{{ n(stats.dettesFournisseurs) | number:'1.3-3' }} <span class="cur">TND</span></div>
+  </div>
+  <div class="kpi small">
+    <div class="kpi-label">Factures (mois)</div>
+    <div class="kpi-value">{{ stats.facturesCountMois }}</div>
+  </div>
+  <div class="kpi small" [class.danger]="stats.lowStockCount > 0">
+    <div class="kpi-label">Alertes stock</div>
+    <div class="kpi-value">{{ stats.lowStockCount }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Dernières factures</h2>
+    </div>
+    <table class="table" *ngIf="recentSales.length; else noSales">
+      <thead><tr><th>N°</th><th>Date</th><th>Client</th><th class="r">Total TTC</th><th>Statut</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let s of recentSales">
+          <td class="mono">{{ s.number }}</td>
+          <td>{{ s.date | date:'dd/MM/yyyy' }}</td>
+          <td>{{ s.client?.name || '-' }}</td>
+          <td class="r mono">{{ n(s.totalTtc) | number:'1.3-3' }}</td>
+          <td><span class="badge" [class.ok]="s.status==='VALIDATED'" [class.muted]="s.status==='DRAFT'">{{ s.status }}</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #noSales><div class="empty">Aucune facture pour le moment.</div></ng-template>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Alertes stock minimum</h2>
+    </div>
+    <table class="table" *ngIf="lowStock.length; else noAlert">
+      <thead><tr><th>Réf.</th><th>Article</th><th class="r">Stock</th><th class="r">Min</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let p of lowStock">
+          <td class="mono">{{ p.reference }}</td>
+          <td>{{ p.designation }}</td>
+          <td class="r mono danger-text">{{ n(p.stockQuantity) }}</td>
+          <td class="r mono">{{ n(p.minStock) }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #noAlert><div class="empty ok-empty">✓ Aucun article en alerte de stock.</div></ng-template>
+  </div>
+</div>

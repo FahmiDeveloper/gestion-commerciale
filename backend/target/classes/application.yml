@@ -1,0 +1,34 @@
+﻿spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/gestion_commerciale}
+    username: ${DB_USERNAME:commerciale}
+    password: ${DB_PASSWORD:commerciale}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  jackson:
+    serialization:
+      WRITE_DATES_AS_TIMESTAMPS: false
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:ChangeThisSecretKeyToAStrongValueForProduction_AtLeast32Chars}
+    expiration-ms: 86400000
+  company:
+    name: "Nom de l'Entreprise"
+    address: "Adresse, Ville, Tunisie"
+    phone: ""
+    email: ""
+    matriculeFiscal: ""
+    rne: ""
+    rib: ""
+    logoPath: ""
+    timbreFiscal: 1.000

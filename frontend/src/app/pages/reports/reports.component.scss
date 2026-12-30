@@ -1,0 +1,18 @@
+﻿.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 10px; }
+.rs-certificate { border: 1px solid #ccd8e3; padding: 28px; border-radius: 8px; background: #fff; max-width: 980px; }
+.rs-header { display: flex; justify-content: space-between; gap: 20px; border-bottom: 2px solid #0f2a43; padding-bottom: 16px; margin-bottom: 18px; }
+.rs-company { font-size: 20px; font-weight: 800; color: #0f2a43; margin-bottom: 6px; }
+.rs-title { font-size: 18px; font-weight: 800; color: #0f2a43; text-align: right; max-width: 320px; }
+.rs-section { margin-bottom: 18px; }
+.rs-row { padding: 6px 0; font-size: 14px; display: flex; gap: 10px; }
+.rs-row .lbl { color: #556; min-width: 260px; }
+.rs-table th, .rs-table td { padding: 12px 10px; }
+.rs-footer { margin-top: 30px; display: flex; justify-content: space-between; gap: 20px; align-items: flex-end; }
+.rs-signature { font-size: 13px; color: #334; }
+.sig-space { height: 90px; width: 260px; border: 1px dashed #b9c8d6; border-radius: 6px; margin-top: 10px; }
+.rs-note { font-size: 11px; color: #666; max-width: 360px; text-align: right; }
+@media (max-width: 1100px) { .grid-2 { grid-template-columns: 1fr; } }
+@media print {
+  .no-print { display: none !important; }
+  .rs-certificate { border: none; padding: 0; }
+}

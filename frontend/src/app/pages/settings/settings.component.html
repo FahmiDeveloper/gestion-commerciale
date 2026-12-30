@@ -1,0 +1,77 @@
+﻿<div class="page-header">
+  <div><h1>Paramètres</h1><p class="sub">Informations société, fiscalité et gestion des utilisateurs</p></div>
+</div>
+
+<div class="success-banner" *ngIf="message">{{ message }}</div>
+<div class="error-banner" *ngIf="error">{{ error }}</div>
+
+<div class="panel">
+  <div class="panel-header"><h2>Informations de l'entreprise</h2></div>
+  <div class="panel-body">
+    <div class="form-grid">
+      <div class="field"><label>Nom / Raison sociale</label><input [(ngModel)]="company.name" /></div>
+      <div class="field"><label>Matricule fiscal</label><input [(ngModel)]="company.matriculeFiscal" /></div>
+      <div class="field"><label>RNE</label><input [(ngModel)]="company.rne" /></div>
+      <div class="field"><label>RIB</label><input [(ngModel)]="company.rib" /></div>
+      <div class="field"><label>Téléphone</label><input [(ngModel)]="company.phone" /></div>
+      <div class="field"><label>Email</label><input [(ngModel)]="company.email" /></div>
+      <div class="field full"><label>Adresse</label><input [(ngModel)]="company.address" /></div>
+      <div class="field"><label>Timbre fiscal par défaut (TND)</label><input type="number" step="0.001" [(ngModel)]="company.timbreFiscal" /></div>
+      <div class="field"><label>Taux retenue à la source par défaut (%)</label><input type="number" step="0.01" [(ngModel)]="company.defaultWithholdingRate" /></div>
+      <div class="field full"><label>Chemin logo (optionnel)</label><input [(ngModel)]="company.logoPath" placeholder="Ex: C:\logos\logo.png ou URL" /></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" (click)="saveCompany()">Enregistrer les paramètres</button>
+    </div>
+  </div>
+</div>
+
+<div class="panel" *ngIf="auth.hasRole('ADMIN')">
+  <div class="panel-header"><h2>Utilisateurs & rôles</h2></div>
+  <div class="panel-body">
+    <div class="info-note" style="margin-bottom:16px;">
+      Rôles disponibles : <strong>ADMIN</strong> (accès total), <strong>COMMERCIAL</strong> (ventes/achats/stock/clients), <strong>COMPTABLE</strong> (rapports, paiements, consultation). La restriction de suppression est appliquée au rôle ADMIN côté serveur.
+    </div>
+
+    <div class="form-grid cols-3" style="margin-bottom:16px;">
+      <div class="field"><label>Nom complet</label><input [(ngModel)]="newUser.fullName" /></div>
+      <div class="field"><label>Nom d'utilisateur</label><input [(ngModel)]="newUser.username" /></div>
+      <div class="field"><label>Mot de passe</label><input type="password" [(ngModel)]="newUser.password" /></div>
+      <div class="field"><label>Rôle</label>
+        <select [(ngModel)]="newUser.role">
+          <option value="ADMIN">ADMIN (Gérant)</option>
+          <option value="COMMERCIAL">COMMERCIAL / Caissier</option>
+          <option value="COMPTABLE">COMPTABLE</option>
+        </select>
+      </div>
+      <div class="field" style="align-self:flex-end;">
+        <button class="btn btn-primary" (click)="createUser()">Créer l'utilisateur</button>
+      </div>
+    </div>
+
+    <table class="table" *ngIf="users.length">
+      <thead><tr><th>Nom</th><th>Utilisateur</th><th>Rôle</th><th>Actif</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let u of users">
+          <td>{{ u.fullName }}</td>
+          <td class="mono">{{ u.username }}</td>
+          <td><span class="badge">{{ u.role }}</span></td>
+          <td>{{ u.active ? 'Oui' : 'Non' }}</td>
+          <td class="actions">
+            <button class="btn btn-sm btn-danger" (click)="deleteUser(u)" [disabled]="u.username==='admin'">Supprimer</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h2>À propos du déploiement</h2></div>
+  <div class="panel-body" style="font-size:13px; color:#445; line-height:1.7;">
+    <p style="margin-top:0;"><strong>Backend :</strong> Spring Boot (Java 17) + PostgreSQL. Configurer la base dans <code>backend/src/main/resources/application.yml</code>.</p>
+    <p><strong>Frontend :</strong> Angular 17. En développement, le frontend appelle l'API sur <code>http://localhost:8080/api</code>.</p>
+    <p><strong>Connexion par défaut :</strong> <code>admin / admin123</code> (à changer après la première connexion).</p>
+    <p style="margin-bottom:0;"><strong>Sauvegarde :</strong> planifier une sauvegarde quotidienne PostgreSQL (pg_dump). Voir le README du projet.</p>
+  </div>
+</div>

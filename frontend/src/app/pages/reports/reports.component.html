@@ -1,0 +1,218 @@
+﻿<div class="page-header no-print">
+  <div><h1>Rapports & Fiscalité</h1><p class="sub">TVA, journaux, recette journalière et certificat de retenue à la source</p></div>
+  <div class="header-actions"><button class="btn" (click)="print()">Imprimer</button></div>
+</div>
+
+<div class="tabs no-print">
+  <button class="tab" [class.active]="tab==='tva'" (click)="setTab('tva')">Déclaration TVA</button>
+  <button class="tab" [class.active]="tab==='journal-ventes'" (click)="setTab('journal-ventes')">Journal des ventes</button>
+  <button class="tab" [class.active]="tab==='journal-achats'" (click)="setTab('journal-achats')">Journal des achats</button>
+  <button class="tab" [class.active]="tab==='recette'" (click)="setTab('recette')">Recette journalière</button>
+  <button class="tab" [class.active]="tab==='rs'" (click)="setTab('rs')">Retenue à la source</button>
+</div>
+
+<!-- TVA -->
+<div class="panel" *ngIf="tab==='tva'">
+  <div class="panel-header">
+    <h2>Déclaration TVA mensuelle</h2>
+    <div class="filters no-print" style="margin:0">
+      <div class="field"><label>Année</label><input type="number" [(ngModel)]="year" style="width:100px" /></div>
+      <div class="field"><label>Mois</label>
+        <select [(ngModel)]="month">
+          <option *ngFor="let m of [1,2,3,4,5,6,7,8,9,10,11,12]" [ngValue]="m">{{ m }}</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" (click)="loadTva()" style="align-self:flex-end;">Calculer</button>
+    </div>
+  </div>
+  <div class="panel-body" *ngIf="tva">
+    <div class="kpis" style="grid-template-columns: repeat(4, minmax(0,1fr));">
+      <div class="kpi"><div class="kpi-label">Période</div><div class="kpi-value" style="font-size:20px;">{{ tva.periode }}</div></div>
+      <div class="kpi"><div class="kpi-label">TVA collectée (ventes)</div><div class="kpi-value">{{ n(tva.tvaCollectee) | number:'1.3-3' }} <span class="cur">TND</span></div></div>
+      <div class="kpi"><div class="kpi-label">TVA déductible (achats)</div><div class="kpi-value">{{ n(tva.tvaDeductible) | number:'1.3-3' }} <span class="cur">TND</span></div></div>
+      <div class="kpi" [style.background]="n(tva.tvaAPayer) > 0 ? '#fff8f0' : '#f0fbf6'">
+        <div class="kpi-label">{{ n(tva.tvaAPayer) >= 0 ? 'TVA à payer' : 'Crédit de TVA' }}</div>
+        <div class="kpi-value" [style.color]="n(tva.tvaAPayer) > 0 ? '#b86a00' : '#1a7a57'">
+          {{ (n(tva.tvaAPayer) >= 0 ? n(tva.tvaAPayer) : n(tva.creditTva)) | number:'1.3-3' }} <span class="cur">TND</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h3 style="margin:0 0 10px; font-size:14px;">Ventes (factures validées)</h3>
+        <table class="table">
+          <thead><tr><th>Date</th><th>N°</th><th>Client</th><th class="r">HT</th><th class="r">TVA</th><th class="r">TTC</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let d of tva.ventes">
+              <td>{{ d.date | date:'dd/MM/yyyy' }}</td><td class="mono">{{ d.number }}</td><td>{{ d.client?.name }}</td>
+              <td class="r mono">{{ n(d.totalHt) | number:'1.3-3' }}</td><td class="r mono">{{ n(d.totalTva) | number:'1.3-3' }}</td><td class="r mono">{{ n(d.totalTtc) | number:'1.3-3' }}</td>
+            </tr>
+            <tr *ngIf="!tva.ventes?.length"><td colspan="6" class="empty">Aucune vente.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3 style="margin:0 0 10px; font-size:14px;">Achats (factures d'achat validées)</h3>
+        <table class="table">
+          <thead><tr><th>Date</th><th>N°</th><th>Fournisseur</th><th class="r">HT</th><th class="r">TVA</th><th class="r">TTC</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let d of tva.achats">
+              <td>{{ d.date | date:'dd/MM/yyyy' }}</td><td class="mono">{{ d.number }}</td><td>{{ d.supplier?.name }}</td>
+              <td class="r mono">{{ n(d.totalHt) | number:'1.3-3' }}</td><td class="r mono">{{ n(d.totalTva) | number:'1.3-3' }}</td><td class="r mono">{{ n(d.totalTtc) | number:'1.3-3' }}</td>
+            </tr>
+            <tr *ngIf="!tva.achats?.length"><td colspan="6" class="empty">Aucun achat.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- JOURNAL VENTES -->
+<div class="panel" *ngIf="tab==='journal-ventes'">
+  <div class="panel-header">
+    <h2>Journal des ventes</h2>
+    <div class="filters no-print" style="margin:0">
+      <div class="field"><label>Du</label><input type="date" [(ngModel)]="start" /></div>
+      <div class="field"><label>Au</label><input type="date" [(ngModel)]="end" /></div>
+      <button class="btn btn-primary" (click)="loadJournalVentes()" style="align-self:flex-end;">Générer</button>
+      <button class="btn" (click)="exportCsv(journalVentes, 'journal-ventes.csv')" style="align-self:flex-end;">Exporter CSV/Excel</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="table" *ngIf="journalVentes.length; else noJV">
+      <thead><tr><th>Date</th><th>N°</th><th>Type</th><th>Client</th><th>MF Client</th><th class="r">HT</th><th class="r">TVA</th><th class="r">Timbre</th><th class="r">TTC</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let r of journalVentes">
+          <td>{{ r.date | date:'dd/MM/yyyy' }}</td><td class="mono">{{ r.numero }}</td><td>{{ r.type }}</td><td>{{ r.client }}</td><td class="mono">{{ r.matriculeFiscal }}</td>
+          <td class="r mono">{{ n(r.totalHt) | number:'1.3-3' }}</td><td class="r mono">{{ n(r.totalTva) | number:'1.3-3' }}</td><td class="r mono">{{ n(r.timbre) | number:'1.3-3' }}</td><td class="r mono">{{ n(r.totalTtc) | number:'1.3-3' }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #noJV><div class="empty">Aucune donnée. Choisissez une période et cliquez sur Générer.</div></ng-template>
+  </div>
+</div>
+
+<!-- JOURNAL ACHATS -->
+<div class="panel" *ngIf="tab==='journal-achats'">
+  <div class="panel-header">
+    <h2>Journal des achats</h2>
+    <div class="filters no-print" style="margin:0">
+      <div class="field"><label>Du</label><input type="date" [(ngModel)]="start" /></div>
+      <div class="field"><label>Au</label><input type="date" [(ngModel)]="end" /></div>
+      <button class="btn btn-primary" (click)="loadJournalAchats()" style="align-self:flex-end;">Générer</button>
+      <button class="btn" (click)="exportCsv(journalAchats, 'journal-achats.csv')" style="align-self:flex-end;">Exporter CSV/Excel</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="table" *ngIf="journalAchats.length; else noJA">
+      <thead><tr><th>Date</th><th>N°</th><th>Fournisseur</th><th>MF Fournisseur</th><th class="r">HT</th><th class="r">TVA</th><th class="r">Timbre</th><th class="r">TTC</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let r of journalAchats">
+          <td>{{ r.date | date:'dd/MM/yyyy' }}</td><td class="mono">{{ r.numero }}</td><td>{{ r.fournisseur }}</td><td class="mono">{{ r.matriculeFiscal }}</td>
+          <td class="r mono">{{ n(r.totalHt) | number:'1.3-3' }}</td><td class="r mono">{{ n(r.totalTva) | number:'1.3-3' }}</td><td class="r mono">{{ n(r.timbre) | number:'1.3-3' }}</td><td class="r mono">{{ n(r.totalTtc) | number:'1.3-3' }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #noJA><div class="empty">Aucune donnée. Choisissez une période et cliquez sur Générer.</div></ng-template>
+  </div>
+</div>
+
+<!-- RECETTE JOURNALIERE -->
+<div class="panel" *ngIf="tab==='recette'">
+  <div class="panel-header">
+    <h2>Recette journalière</h2>
+    <div class="filters no-print" style="margin:0">
+      <div class="field"><label>Date</label><input type="date" [(ngModel)]="day" /></div>
+      <button class="btn btn-primary" (click)="loadRecette()" style="align-self:flex-end;">Afficher</button>
+    </div>
+  </div>
+  <div class="panel-body" *ngIf="recette">
+    <div class="kpis" style="grid-template-columns: repeat(3, minmax(0,1fr));">
+      <div class="kpi"><div class="kpi-label">Total ventes du jour</div><div class="kpi-value">{{ n(recette.totalVentes) | number:'1.3-3' }} <span class="cur">TND</span></div></div>
+      <div class="kpi"><div class="kpi-label">Total encaissé</div><div class="kpi-value">{{ n(recette.totalEncaisse) | number:'1.3-3' }} <span class="cur">TND</span></div></div>
+      <div class="kpi"><div class="kpi-label">Écart</div><div class="kpi-value">{{ n(recette.totalVentes) - n(recette.totalEncaisse) | number:'1.3-3' }} <span class="cur">TND</span></div></div>
+    </div>
+    <h3 style="margin:0 0 10px; font-size:14px;">Ventilation par mode de paiement</h3>
+    <table class="table" style="max-width:520px; margin-bottom:20px;">
+      <tbody>
+        <tr><td>Espèces</td><td class="r mono">{{ n(recette.byMode?.ESPECES) | number:'1.3-3' }} TND</td></tr>
+        <tr><td>Chèque</td><td class="r mono">{{ n(recette.byMode?.CHEQUE) | number:'1.3-3' }} TND</td></tr>
+        <tr><td>Traite</td><td class="r mono">{{ n(recette.byMode?.TRAITE) | number:'1.3-3' }} TND</td></tr>
+        <tr><td>Virement</td><td class="r mono">{{ n(recette.byMode?.VIREMENT) | number:'1.3-3' }} TND</td></tr>
+        <tr><td>Carte / TPE</td><td class="r mono">{{ n(recette.byMode?.CARTE) | number:'1.3-3' }} TND</td></tr>
+      </tbody>
+    </table>
+    <h3 style="margin:0 0 10px; font-size:14px;">Factures du jour</h3>
+    <table class="table">
+      <thead><tr><th>N°</th><th>Client</th><th class="r">TTC</th><th>Statut</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let f of recette.factures"><td class="mono">{{ f.number }}</td><td>{{ f.client?.name }}</td><td class="r mono">{{ n(f.totalTtc) | number:'1.3-3' }}</td><td>{{ f.status }}</td></tr>
+        <tr *ngIf="!recette.factures?.length"><td colspan="4" class="empty">Aucune facture ce jour.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- RETENUE A LA SOURCE -->
+<div class="panel" *ngIf="tab==='rs'">
+  <div class="panel-header">
+    <h2>Certificat de Retenue à la Source</h2>
+    <div class="filters no-print" style="margin:0">
+      <div class="field" style="min-width:320px;">
+        <label>Sélectionner un paiement</label>
+        <select [(ngModel)]="selectedPayment">
+          <option [ngValue]="null">-- Choisir --</option>
+          <option *ngFor="let p of payments" [ngValue]="p">
+            {{ p.date }} - {{ p.partyType }} - {{ p.client?.name || p.supplier?.name }} - {{ n(p.amount) | number:'1.3-3' }} TND
+          </option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="panel-body">
+    <div class="info-note no-print" style="margin-bottom:16px;">Sélectionnez un paiement (idéalement fournisseur) pour générer un certificat de retenue à la source imprimable. Le taux/montant de retenue est pris depuis le paiement.</div>
+
+    <div class="rs-certificate" *ngIf="selectedPayment" id="rs-print">
+      <div class="rs-header">
+        <div>
+          <div class="rs-company">{{ company?.name || 'Entreprise' }}</div>
+          <div>{{ company?.address }}</div>
+          <div><strong>Matricule fiscal :</strong> {{ company?.matriculeFiscal || '________________' }}</div>
+        </div>
+        <div class="rs-title">CERTIFICAT DE RETENUE À LA SOURCE</div>
+      </div>
+
+      <div class="rs-section">
+        <div class="rs-row"><span class="lbl">Retenue effectuée le :</span> <span>{{ selectedPayment.date | date:'dd/MM/yyyy' }}</span></div>
+        <div class="rs-row"><span class="lbl">Bénéficiaire :</span> <span><strong>{{ selectedPayment.supplier?.name || selectedPayment.client?.name || '________________' }}</strong></span></div>
+        <div class="rs-row"><span class="lbl">Adresse :</span> <span>{{ selectedPayment.supplier?.address || selectedPayment.client?.address || '________________' }}</span></div>
+        <div class="rs-row"><span class="lbl">Matricule fiscal du bénéficiaire :</span> <span>{{ selectedPayment.supplier?.matriculeFiscal || selectedPayment.client?.matriculeFiscal || '________________' }}</span></div>
+      </div>
+
+      <table class="table rs-table">
+        <thead><tr><th>Désignation / Référence</th><th class="r">Montant Brut (TND)</th><th class="r">Taux RS (%)</th><th class="r">Montant Retenu (TND)</th><th class="r">Montant Net (TND)</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>{{ selectedPayment.notes || selectedPayment.reference || ('Paiement ' + (selectedPayment.method || '')) }}</td>
+            <td class="r mono">{{ n(selectedPayment.amount) + n(selectedPayment.withholdingAmount) | number:'1.3-3' }}</td>
+            <td class="r mono">{{ n(selectedPayment.withholdingRate) | number:'1.2-2' }}</td>
+            <td class="r mono">{{ n(selectedPayment.withholdingAmount) | number:'1.3-3' }}</td>
+            <td class="r mono">{{ n(selectedPayment.amount) | number:'1.3-3' }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="rs-footer">
+        <div class="rs-signature">
+          <div>Cachet et signature du payeur</div>
+          <div class="sig-space"></div>
+        </div>
+        <div class="rs-note">Le présent certificat est délivré à l'intéressé pour servir et valoir ce que de droit.</div>
+      </div>
+    </div>
+
+    <div class="empty" *ngIf="!selectedPayment">Aucun paiement sélectionné.</div>
+  </div>
+</div>

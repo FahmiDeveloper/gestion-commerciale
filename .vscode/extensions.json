@@ -1,0 +1,12 @@
+﻿{
+  "recommendations": [
+    "vmware.vscode-spring-boot",
+    "vscjava.vscode-spring-initializr",
+    "vscjava.vscode-java-pack",
+    "redhat.java",
+    "angular.ng-template",
+    "mtxr.sqltools",
+    "mtxr.sqltools-driver-pg",
+    "esbenp.prettier-vscode"
+  ]
+}

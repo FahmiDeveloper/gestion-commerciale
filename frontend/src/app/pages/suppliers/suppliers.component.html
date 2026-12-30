@@ -1,0 +1,47 @@
+﻿<div class="page-header">
+  <div><h1>Fournisseurs</h1><p class="sub">Gérez vos fournisseurs et leurs conditions</p></div>
+  <div class="header-actions"><button class="btn btn-primary" (click)="openNew()">+ Nouveau fournisseur</button></div>
+</div>
+
+<div class="panel" *ngIf="showForm">
+  <div class="panel-header"><h2>{{ editing ? 'Modifier le fournisseur' : 'Nouveau fournisseur' }}</h2></div>
+  <div class="panel-body">
+    <div class="form-grid">
+      <div class="field"><label>Nom / Raison sociale *</label><input [(ngModel)]="form.name" /></div>
+      <div class="field"><label>Matricule fiscal</label><input [(ngModel)]="form.matriculeFiscal" /></div>
+      <div class="field"><label>Téléphone</label><input [(ngModel)]="form.phone" /></div>
+      <div class="field"><label>Email</label><input [(ngModel)]="form.email" /></div>
+      <div class="field"><label>Adresse</label><input [(ngModel)]="form.address" /></div>
+      <div class="field"><label>RIB</label><input [(ngModel)]="form.rib" /></div>
+      <div class="field"><label>Conditions de règlement</label><input [(ngModel)]="form.paymentTerms" placeholder="Ex: 30 jours" /></div>
+      <div class="field"><label>Actif</label><select [(ngModel)]="form.active"><option [ngValue]="true">Oui</option><option [ngValue]="false">Non</option></select></div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" (click)="save()">Enregistrer</button><button class="btn" (click)="showForm=false">Annuler</button></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <h2>Liste des fournisseurs ({{ filtered.length }})</h2>
+    <input class="search-input" placeholder="Rechercher..." [(ngModel)]="q" (ngModelChange)="apply()" />
+  </div>
+  <div class="table-wrap">
+    <table class="table" *ngIf="filtered.length; else empty">
+      <thead><tr><th>Nom</th><th>Matricule fiscal</th><th>Téléphone</th><th>Email</th><th>Conditions</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let s of filtered">
+          <td><strong>{{ s.name }}</strong></td>
+          <td class="mono">{{ s.matriculeFiscal || '-' }}</td>
+          <td>{{ s.phone || '-' }}</td>
+          <td>{{ s.email || '-' }}</td>
+          <td>{{ s.paymentTerms || '-' }}</td>
+          <td class="actions">
+            <button class="btn btn-sm" (click)="openEdit(s)">Modifier</button>
+            <button class="btn btn-sm btn-danger" (click)="remove(s)">Suppr.</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #empty><div class="empty">Aucun fournisseur.</div></ng-template>
+  </div>
+</div>

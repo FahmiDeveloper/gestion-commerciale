@@ -1,0 +1,104 @@
+﻿<div class="page-header">
+  <div><h1>Clients</h1><p class="sub">Gérez vos clients et consultez leur fiche mouvement (factures, paiements, solde)</p></div>
+  <div class="header-actions"><button class="btn btn-primary" (click)="openNew()">+ Nouveau client</button></div>
+</div>
+
+<div class="panel" *ngIf="showForm">
+  <div class="panel-header"><h2>{{ editing ? 'Modifier le client' : 'Nouveau client' }}</h2></div>
+  <div class="panel-body">
+    <div class="form-grid">
+      <div class="field"><label>Nom / Raison sociale *</label><input [(ngModel)]="form.name" /></div>
+      <div class="field"><label>Type</label><select [(ngModel)]="form.type"><option value="PROFESSIONNEL">Professionnel</option><option value="PARTICULIER">Particulier</option></select></div>
+      <div class="field"><label>Matricule fiscal</label><input [(ngModel)]="form.matriculeFiscal" /></div>
+      <div class="field"><label>Téléphone</label><input [(ngModel)]="form.phone" /></div>
+      <div class="field"><label>Email</label><input [(ngModel)]="form.email" /></div>
+      <div class="field"><label>Adresse</label><input [(ngModel)]="form.address" /></div>
+      <div class="field"><label>Plafond encours (TND)</label><input type="number" step="0.001" [(ngModel)]="form.creditLimit" /></div>
+      <div class="field"><label>Actif</label><select [(ngModel)]="form.active"><option [ngValue]="true">Oui</option><option [ngValue]="false">Non</option></select></div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" (click)="save()">Enregistrer</button><button class="btn" (click)="showForm=false">Annuler</button></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <h2>Liste des clients ({{ filtered.length }})</h2>
+    <input class="search-input" placeholder="Rechercher..." [(ngModel)]="q" (ngModelChange)="apply()" />
+  </div>
+  <div class="table-wrap">
+    <table class="table" *ngIf="filtered.length; else empty">
+      <thead><tr><th>Nom</th><th>Type</th><th>Matricule fiscal</th><th>Téléphone</th><th>Email</th><th class="r">Plafond</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let c of filtered">
+          <td><strong>{{ c.name }}</strong></td>
+          <td>{{ c.type }}</td>
+          <td class="mono">{{ c.matriculeFiscal || '-' }}</td>
+          <td>{{ c.phone || '-' }}</td>
+          <td>{{ c.email || '-' }}</td>
+          <td class="r mono">{{ n(c.creditLimit) | number:'1.3-3' }}</td>
+          <td class="actions">
+            <button class="btn btn-sm" (click)="openFiche(c)">Fiche mouvement</button>
+            <button class="btn btn-sm" (click)="openEdit(c)">Modifier</button>
+            <button class="btn btn-sm btn-danger" (click)="remove(c)">Suppr.</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #empty><div class="empty">Aucun client.</div></ng-template>
+  </div>
+</div>
+
+<div class="modal-backdrop" *ngIf="showFiche" (click)="showFiche=false">
+  <div class="modal" style="width:min(1100px,100%)" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Fiche mouvement client — {{ fiche?.client?.name }}</h2>
+      <div class="actions no-print">
+        <button class="btn btn-sm" (click)="printFiche()">Imprimer</button>
+        <button class="close-btn" (click)="showFiche=false">×</button>
+      </div>
+    </div>
+    <div class="modal-body" id="fiche-print">
+      <div class="fiche-meta">
+        <div><strong>Client:</strong> {{ fiche?.client?.name }}</div>
+        <div><strong>MF:</strong> {{ fiche?.client?.matriculeFiscal || '-' }}</div>
+        <div><strong>Tél:</strong> {{ fiche?.client?.phone || '-' }}</div>
+        <div><strong>Adresse:</strong> {{ fiche?.client?.address || '-' }}</div>
+      </div>
+      <div class="kpis" style="margin:16px 0;">
+        <div class="kpi"><div class="kpi-label">Total factures</div><div class="kpi-value">{{ n(fiche?.totalFactures) | number:'1.3-3' }} <span class="cur">TND</span></div></div>
+        <div class="kpi"><div class="kpi-label">Total avoirs</div><div class="kpi-value">{{ n(fiche?.totalAvoirs) | number:'1.3-3' }} <span class="cur">TND</span></div></div>
+        <div class="kpi"><div class="kpi-label">Total payé</div><div class="kpi-value">{{ n(fiche?.totalPaye) | number:'1.3-3' }} <span class="cur">TND</span></div></div>
+        <div class="kpi"><div class="kpi-label">Solde dû</div><div class="kpi-value" [style.color]="n(fiche?.solde)>0 ? '#c0392b' : '#1a7a57'">{{ n(fiche?.solde) | number:'1.3-3' }} <span class="cur">TND</span></div></div>
+      </div>
+      <h3 style="margin:10px 0;">Documents</h3>
+      <table class="table">
+        <thead><tr><th>Date</th><th>Type</th><th>Numéro</th><th>Statut</th><th class="r">Montant TTC</th><th class="r">Net à payer</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let d of fiche?.documents">
+            <td>{{ d.date | date:'dd/MM/yyyy' }}</td>
+            <td>{{ d.type }}</td>
+            <td class="mono">{{ d.number }}</td>
+            <td><span class="badge" [class.ok]="d.status==='VALIDATED'" [class.draft]="d.status==='DRAFT'">{{ d.status }}</span></td>
+            <td class="r mono">{{ n(d.totalTtc) | number:'1.3-3' }}</td>
+            <td class="r mono">{{ n(d.netToPay) | number:'1.3-3' }}</td>
+          </tr>
+          <tr *ngIf="!fiche?.documents?.length"><td colspan="6" class="empty">Aucun document.</td></tr>
+        </tbody>
+      </table>
+      <h3 style="margin:18px 0 10px;">Règlements</h3>
+      <table class="table">
+        <thead><tr><th>Date</th><th>Mode</th><th>Référence</th><th class="r">Montant</th><th>Statut</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let p of fiche?.payments">
+            <td>{{ p.date | date:'dd/MM/yyyy' }}</td>
+            <td>{{ p.method }}</td>
+            <td class="mono">{{ p.reference || '-' }}</td>
+            <td class="r mono">{{ n(p.amount) | number:'1.3-3' }}</td>
+            <td>{{ p.status || '-' }}</td>
+          </tr>
+          <tr *ngIf="!fiche?.payments?.length"><td colspan="5" class="empty">Aucun règlement.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
