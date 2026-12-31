@@ -11,6 +11,7 @@ import { AuthService } from '../core/auth.service';
   styleUrl: './layout.component.scss'
 })
 export class LayoutComponent {
+  today = new Date();
   constructor(public auth: AuthService, private router: Router) {}
 
   logout() {

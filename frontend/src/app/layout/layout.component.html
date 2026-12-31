@@ -4,38 +4,66 @@
       <div class="brand-mark">GC</div>
       <div>
         <div class="brand-title">Gestion Commerciale</div>
-        <div class="brand-sub">Stock · Ventes · Comptabilité</div>
+        <div class="brand-sub">Stock &bull; Ventes &bull; Comptabilité</div>
       </div>
     </div>
 
-    <nav class="nav">
-      <a routerLink="/dashboard" routerLinkActive="active"><span class="ico">⌂</span> Tableau de bord</a>
+    <div class="nav-group">
+      <div class="nav-section">Vue générale</div>
+      <nav class="nav">
+        <a routerLink="/dashboard" routerLinkActive="active"><span class="ico">&#9632;</span> Tableau de bord</a>
+      </nav>
+    </div>
+    <div class="nav-group">
       <div class="nav-section">Commercial</div>
-      <a routerLink="/products" routerLinkActive="active"><span class="ico">▦</span> Stock / Articles</a>
-      <a routerLink="/clients" routerLinkActive="active"><span class="ico">◉</span> Clients</a>
-      <a routerLink="/suppliers" routerLinkActive="active"><span class="ico">◈</span> Fournisseurs</a>
-      <a routerLink="/sales" routerLinkActive="active"><span class="ico">🧾</span> Ventes (Devis/BL/Factures)</a>
-      <a routerLink="/purchases" routerLinkActive="active"><span class="ico">🛒</span> Achats</a>
+      <nav class="nav">
+        <a routerLink="/products" routerLinkActive="active"><span class="ico">&#9632;</span> Stock / Articles</a>
+        <a routerLink="/clients" routerLinkActive="active"><span class="ico">&#9632;</span> Clients</a>
+        <a routerLink="/suppliers" routerLinkActive="active"><span class="ico">&#9632;</span> Fournisseurs</a>
+        <a routerLink="/sales" routerLinkActive="active"><span class="ico">&#9632;</span> Ventes (Devis/BL/Factures)</a>
+        <a routerLink="/purchases" routerLinkActive="active"><span class="ico">&#9632;</span> Achats</a>
+      </nav>
+    </div>
+    <div class="nav-group">
       <div class="nav-section">Finance</div>
-      <a routerLink="/payments" routerLinkActive="active"><span class="ico">₪</span> Paiements / Trésorerie</a>
-      <a routerLink="/reports" routerLinkActive="active"><span class="ico">▤</span> Rapports & TVA</a>
+      <nav class="nav">
+        <a routerLink="/payments" routerLinkActive="active"><span class="ico">&#9632;</span> Paiements / Trésorerie</a>
+        <a routerLink="/reports" routerLinkActive="active"><span class="ico">&#9632;</span> Rapports &amp; TVA</a>
+      </nav>
+    </div>
+    <div class="nav-group">
       <div class="nav-section">Système</div>
-      <a routerLink="/settings" routerLinkActive="active"><span class="ico">⚙</span> Paramètres</a>
-    </nav>
+      <nav class="nav">
+        <a routerLink="/settings" routerLinkActive="active"><span class="ico">&#9632;</span> Paramètres</a>
+      </nav>
+    </div>
 
+    <div class="sidebar-spacer"></div>
     <div class="sidebar-footer">
-      <div class="user-box">
-        <div class="avatar">{{ (auth.user?.fullName || 'U').charAt(0) }}</div>
+      <div class="user-box" *ngIf="auth.user as u">
+        <div class="avatar">{{ (u.fullName || 'U').charAt(0) }}</div>
         <div class="user-meta">
-          <div class="user-name">{{ auth.user?.fullName }}</div>
-          <div class="user-role">{{ auth.user?.role }}</div>
+          <div class="user-name">{{ u.fullName }}</div>
+          <div class="user-role">{{ u.role }}</div>
         </div>
       </div>
       <button class="btn-logout" (click)="logout()">Déconnexion</button>
     </div>
   </aside>
 
-  <main class="main">
-    <router-outlet></router-outlet>
-  </main>
+  <div class="main-wrap">
+    <header class="topbar">
+      <div>
+        <div class="page-breadcrumb">Espace de gestion</div>
+        <div class="page-date">{{ today | date:'EEEE d MMMM yyyy':'':'fr' }}</div>
+      </div>
+      <div class="topbar-right">
+        <span class="env-badge">Gestion Commerciale</span>
+        <div class="avatar" *ngIf="auth.user as u">{{ (u.fullName || 'U').charAt(0) }}</div>
+      </div>
+    </header>
+    <main class="main">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
 </div>
